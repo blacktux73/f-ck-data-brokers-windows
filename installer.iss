@@ -34,6 +34,7 @@ Name: "desktopicon"; Description: "Create a &Desktop shortcut"; Flags: unchecked
 Source: "dist\fuck-data-brokers.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "dist\fuck-data-brokers-gui.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "pkg\LICENSE-upstream.txt"; DestDir: "{app}"; Flags: ignoreversion
+Source: "pkg\LICENSE-wrapper.txt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "pkg\NOTICE.txt"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]

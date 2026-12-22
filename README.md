@@ -25,3 +25,8 @@ Output: `pkg\FuckDataBrokers-Setup.exe`, an Inno Setup wizard (`installer.iss`) 
 - `build_all.ps1`: builds everything. `installer.iss`: the Inno Setup wizard. `build_installer.ps1` and the scripts in `pkg/`: the old IExpress installer.
 - `pkg/`: installer scripts and license files.
 - `ROADMAP.md`: what is planned.
+
+## License
+
+The installer, GUI and build scripts: MIT, Copyright (c) 2026 Tux Nation Solutions LLC (see `LICENSE`).
+The bundled command line tool is a separate work under its own MIT license (`pkg/LICENSE-upstream.txt`).
