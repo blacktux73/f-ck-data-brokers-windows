@@ -177,8 +177,8 @@ class Runner:
             chunk = proc.stdout.read1(4096) if hasattr(proc.stdout, 'read1') else proc.stdout.read(1)
             if not chunk:
                 break
-            self.out.put(chunk.decode('utf-8', 'replace'))
-        self.out.put(None)
+            self.out.put((proc, chunk.decode('utf-8', 'replace')))
+        self.out.put((proc, None))  # tagged with its process, so a late end-of-output never ends a newer run
 
     def send(self, text):
         try:
@@ -188,8 +188,14 @@ class Runner:
             pass
 
     def stop(self):
+        """Kill the process and everything it started. A one-file exe runs its real work in a child process, and that child
+        keeps the output pipe open if only the outer process is ended."""
         if self.running:
-            self.proc.terminate()
+            if os.name == 'nt':
+                subprocess.run(['taskkill', '/T', '/F', '/PID', str(self.proc.pid)], capture_output=True,
+                               stdin=subprocess.DEVNULL, creationflags=HIDDEN)
+            else:
+                self.proc.terminate()
 
 
 ANSI = re.compile(r'\x1b\[[0-9;?]*[A-Za-z]')
@@ -213,6 +219,8 @@ class App(tk.Tk):
         self.last_output = time.time()
         self.tail = ''
         self.prompting = False
+        self.active = False       # a run has started and has not been finished yet
+        self.exit_seen = None     # when we first noticed the process had exited
         self.current = None
         self.fields = {}
         self.build()
@@ -266,7 +274,7 @@ class App(tk.Tk):
         head.pack(fill='x', padx=8, pady=(6, 0))
         self.state = ttk.Label(head, text='Ready', style='Hint.TLabel')
         self.state.pack(side='left')
-        self.stop_btn = ttk.Button(head, text='Stop', command=self.runner.stop, state='disabled')
+        self.stop_btn = ttk.Button(head, text='Stop', command=self.stop_clicked, state='disabled')
         self.stop_btn.pack(side='right')
         ttk.Button(head, text='Clear', command=self.clear).pack(side='right', padx=4)
         # The answer row sits above the log so it can never fall off the bottom of a small screen.
@@ -460,6 +468,7 @@ class App(tk.Tk):
             self.note(f'Could not start the tool: {problem}\n')
             return
         self.last_argv = list(argv)
+        self.active, self.exit_seen = True, None
         self.tail, self.prompting, self.last_output = '', False, time.time()
         self.state.config(text='Running...')
         self.sync_buttons()
@@ -484,9 +493,11 @@ class App(tk.Tk):
         got = False
         while True:
             try:
-                chunk = self.runner.out.get_nowait()
+                proc, chunk = self.runner.out.get_nowait()
             except queue.Empty:
                 break
+            if proc is not self.runner.proc or not self.active:
+                continue  # output from a run that was already finished
             if chunk is None:
                 self.finished()
                 continue
@@ -504,7 +515,19 @@ class App(tk.Tk):
             self.prompting = True
             last_line = self.tail.rsplit('\n', 1)[-1]
             self.ask(last_line)
+        # Safety net: the process has exited but its output pipe never closed (something it started still holds it).
+        if self.active and self.runner.proc is not None and self.runner.proc.poll() is not None:
+            if self.exit_seen is None:
+                self.exit_seen = time.time()
+            elif time.time() - self.exit_seen > 1.5 and self.runner.out.empty():
+                self.finished()
         self.after(80, self.poll)
+
+    def stop_clicked(self):
+        self.runner.stop()
+        if self.active:
+            self.note('\n[stopped]\n')
+            self.finished()
 
     def ask(self, prompt):
         standard = SECURITY_PROMPT.search(prompt)
@@ -542,9 +565,15 @@ class App(tk.Tk):
         self.ans_label.config(text='Answer:')
 
     def finished(self):
+        if not self.active:
+            return
+        self.active, self.exit_seen = False, None
         code = self.runner.proc.poll() if self.runner.proc else None
         if code is None and self.runner.proc:
-            code = self.runner.proc.wait()
+            try:
+                code = self.runner.proc.wait(timeout=3)
+            except subprocess.TimeoutExpired:
+                code = 'unknown'
         self.note(f'\n[finished, exit code {code}]\n')
         argv = getattr(self, 'last_argv', [])
         if argv[:1] == ['setup'] and '--mail' in argv:

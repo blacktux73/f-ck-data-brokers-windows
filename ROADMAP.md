@@ -35,10 +35,10 @@ Not yet reproduced or diagnosed. Where to look:
   If the child process ends but something keeps its output pipe open (or the process is left waiting for input), `finished()` never runs.
 - The answer bar only unlocks when a prompt is detected after 0.45 s of silence. A prompt that ends in a newline is missed.
 - Process start failures return early and may leave buttons disabled.
-- [ ] Reproduce with each step, note which one leaves buttons disabled.
-- [ ] Make `finished()` depend on process exit (poll the process), not only on the pipe closing.
-- [ ] Add a visible **Stop** that always works, and a safety re-enable after the process exits.
-- [ ] Add a test that clicks each step and asserts the buttons come back.
+- [x] Reproduce with each step, note which one leaves buttons disabled.
+- [x] Make `finished()` depend on process exit (poll the process), not only on the pipe closing.
+- [x] Add a visible **Stop** that always works, and a safety re-enable after the process exits.
+- [x] Add a test that clicks each step and asserts the buttons come back.
 
 ## Other ideas
 - Code-sign the exes and installer so Windows SmartScreen stops warning.
