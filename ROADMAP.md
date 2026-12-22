@@ -1,0 +1,46 @@
+# Roadmap: Fuck Data Brokers installer and GUI
+
+This project wraps an existing open-source tool (the CLI) in a Windows installer and a Tkinter GUI.
+Status of today's work: installer, GUI, mail-setup step and `fdb.ini` settings are done. Below is what comes next.
+
+## 1. Give credit to the original developer
+The CLI is not our work. It is the `f-ck_data_brokers` project by gary23w and contributors
+(https://github.com/gary23w/f-ck_data_brokers), released under the MIT licence.
+- [ ] Add an **About** dialog in the GUI: project name, original author, repository link, licence, and the version of the bundled CLI.
+- [ ] Ship the upstream **LICENSE** file with the installer and install it next to the exes. The MIT licence requires the
+      copyright and permission notice to travel with copies, so this is an obligation, not only courtesy.
+- [ ] Show "Based on f-ck_data_brokers by gary23w" on the Home tab and in the installer's final message.
+- [ ] Add a README to this project saying plainly that it is an unofficial wrapper, and linking upstream.
+- [ ] Check the upstream author's preferred credit wording (README, `policy.md`) before finalising the text.
+
+## 2. Document more inside the GUI
+- [ ] A **Help** tab or button: what each Home step does, the order to follow, and what "sent", "reply" and "chase" mean.
+- [ ] Plain-language text under each command in "All commands" (today it shows the CLI's one-line help only).
+- [ ] Explain where your data lives (`~\.fuck_data_brokers`), where the password is stored (Windows password manager) and what Settings changes.
+- [ ] A short "first run" walkthrough: details, then mail, then list, then letters, then send.
+- [ ] Tooltips on form fields, and a link to open the data folder.
+- [ ] Explain Gmail specifics: app password needed, 2-step verification must be on.
+
+## 3. Polish the GUI
+- [ ] Consistent spacing, a real colour scheme, and a proper app icon (also for the exe and shortcuts).
+- [ ] Larger step buttons with status marks (done / not done) driven by the `status` data.
+- [ ] Nicer output pane: colour for errors and prompts, a "Copy output" button, wrapping and a monospace font option.
+- [ ] Dark mode, if Tkinter theming allows it cleanly (consider a theme such as sv-ttk, adds a dependency).
+- [ ] Keep it dependency-free if possible; if not, re-check exe size and antivirus false positives.
+
+## 4. Fix buttons staying greyed out after a click
+Symptom: after clicking a button, the step buttons and Run stay disabled.
+Not yet reproduced or diagnosed. Where to look:
+- `sync_buttons()` disables everything while a command runs; `finished()` re-enables only when the output reader sees end-of-stream.
+  If the child process ends but something keeps its output pipe open (or the process is left waiting for input), `finished()` never runs.
+- The answer bar only unlocks when a prompt is detected after 0.45 s of silence. A prompt that ends in a newline is missed.
+- Process start failures return early and may leave buttons disabled.
+- [ ] Reproduce with each step, note which one leaves buttons disabled.
+- [ ] Make `finished()` depend on process exit (poll the process), not only on the pipe closing.
+- [ ] Add a visible **Stop** that always works, and a safety re-enable after the process exits.
+- [ ] Add a test that clicks each step and asserts the buttons come back.
+
+## Other ideas
+- Code-sign the exes and installer so Windows SmartScreen stops warning.
+- A proper installer (Inno Setup) with a real wizard, instead of IExpress.
+- Keep the bundled `fdb_commands.json` in sync when the upstream CLI changes.
