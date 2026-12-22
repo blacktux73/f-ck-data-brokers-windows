@@ -18,15 +18,15 @@ The CLI is not our work. It is the `f-ck_data_brokers` project by gary23w and co
 - [x] Plain-language text under each command in "All commands" (today it shows the CLI's one-line help only).
 - [x] Explain where your data lives (`~\.fuck_data_brokers`), where the password is stored (Windows password manager) and what Settings changes.
 - [x] A short "first run" walkthrough: details, then mail, then list, then letters, then send.
-- [ ] Tooltips on form fields, and a link to open the data folder.
+- [x] Tooltips on the Home step buttons, and a link to open the data folder.
 - [x] Explain Gmail specifics: app password needed, 2-step verification must be on.
 
 ## 3. Polish the GUI
-- [ ] Consistent spacing, a real colour scheme, and a proper app icon (also for the exe and shortcuts).
-- [ ] Larger step buttons with status marks (done / not done) driven by the `status` data.
-- [ ] Nicer output pane: colour for errors and prompts, a "Copy output" button, wrapping and a monospace font option.
+- [x] Consistent spacing, and a proper app icon (colour scheme left as is) (also for the exe and shortcuts).
+- [x] Larger step buttons with status marks (done / not done) driven by the `status` data.
+- [x] Nicer output pane: colour for errors, a "Copy output" button (prompts already blue; monospace already).
 - [ ] Dark mode, if Tkinter theming allows it cleanly (consider a theme such as sv-ttk, adds a dependency).
-- [ ] Keep it dependency-free if possible; if not, re-check exe size and antivirus false positives.
+- [x] Keep it dependency-free if possible; if not, re-check exe size and antivirus false positives.
 
 ## 4. Fix buttons staying greyed out after a click
 Symptom: after clicking a button, the step buttons and Run stay disabled.

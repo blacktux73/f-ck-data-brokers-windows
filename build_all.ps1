@@ -15,7 +15,7 @@ function Run($label, [scriptblock]$cmd) {
 
 # 1. CLI exe (entry.py + upstream package)
 Run 'CLI exe' {
-    python -m PyInstaller --noconfirm --onefile --console --name fuck-data-brokers `
+    python -m PyInstaller --noconfirm --onefile --console --name fuck-data-brokers --icon "$root\app.ico" `
         --paths $src --distpath dist --workpath build\cli --specpath build entry.py
 }
 
@@ -29,8 +29,8 @@ Remove-Item Env:PYTHONPATH
 
 # 3. GUI exe
 Run 'GUI exe' {
-    python -m PyInstaller --noconfirm --onefile --windowed --name fuck-data-brokers-gui `
-        --add-data "$root\fdb_commands.json;." `
+    python -m PyInstaller --noconfirm --onefile --windowed --name fuck-data-brokers-gui --icon "$root\app.ico" `
+        --add-data "$root\fdb_commands.json;." --add-data "$root\app.ico;." `
         --distpath dist --workpath build\gui --specpath build fdb_gui.py
 }
 

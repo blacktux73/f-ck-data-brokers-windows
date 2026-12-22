@@ -22,6 +22,7 @@ from tkinter import messagebox, scrolledtext, ttk
 
 APP = 'Fuck Data Brokers'
 UPSTREAM_URL = 'https://github.com/gary23w/f-ck_data_brokers'
+ERROR_LINE = re.compile(r'\b(error|failed|could not|cannot|can.t|traceback|oops|refused|denied)\b', re.I)
 EXE = 'fuck-data-brokers.exe' if os.name == 'nt' else 'fuck-data-brokers'
 HIDDEN = getattr(subprocess, 'CREATE_NO_WINDOW', 0)
 SECRET = re.compile(r'pass(word|phrase)|secret|token|app.?password', re.I)
@@ -90,6 +91,41 @@ def settings_path():
 DEFAULTS = {'paths': {'data_dir': '', 'cli': ''}, 'behavior': {'confirm_send': 'yes', 'ask_mail_security': 'no'}}
 # "SMTP security (starttls or ssl) [starttls]:" - the tool's default is right for normal providers.
 SECURITY_PROMPT = re.compile(r'security \(starttls or ssl\) \[(starttls|ssl)\]:?\s*$', re.I)
+
+
+class Tip:
+    """A small hover tooltip."""
+
+    def __init__(self, widget, text):
+        self.widget, self.text, self.win, self.job = widget, text, None, None
+        widget.bind('<Enter>', self.schedule, add='+')
+        widget.bind('<Leave>', self.hide, add='+')
+        widget.bind('<ButtonPress>', self.hide, add='+')
+
+    def schedule(self, _event=None):
+        self.hide()
+        self.job = self.widget.after(500, self.show)
+
+    def show(self):
+        x, y = self.widget.winfo_rootx() + 12, self.widget.winfo_rooty() + self.widget.winfo_height() + 4
+        self.win = tk.Toplevel(self.widget)
+        self.win.wm_overrideredirect(True)
+        self.win.wm_geometry(f'+{x}+{y}')
+        tk.Label(self.win, text=self.text, justify='left', background='#ffffe1', relief='solid', borderwidth=1,
+                 wraplength=420, padx=6, pady=3).pack()
+
+    def hide(self, _event=None):
+        if self.job:
+            self.widget.after_cancel(self.job)
+            self.job = None
+        if self.win:
+            self.win.destroy()
+            self.win = None
+
+
+def resource(name):
+    base = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parent))
+    return base / name
 
 
 def add_edit_menu(widget):
@@ -243,6 +279,10 @@ class App(tk.Tk):
     def __init__(self):
         super().__init__()
         self.title(APP)
+        try:
+            self.iconbitmap(str(resource('app.ico')))
+        except tk.TclError:
+            pass
         width = min(980, self.winfo_screenwidth() - 80)
         height = min(720, self.winfo_screenheight() - 140)  # leave room for the taskbar and title bar
         self.geometry(f'{width}x{height}+20+20')
@@ -318,6 +358,7 @@ class App(tk.Tk):
         self.stop_btn = ttk.Button(head, text='Stop', command=self.stop_clicked, state='disabled')
         self.stop_btn.pack(side='right')
         ttk.Button(head, text='Clear', command=self.clear).pack(side='right', padx=4)
+        ttk.Button(head, text='Copy output', command=self.copy_output).pack(side='right')
         # The answer row sits above the log so it can never fall off the bottom of a small screen.
         row = ttk.Frame(bottom)
         row.pack(fill='x', padx=8, pady=(4, 0))
@@ -325,6 +366,7 @@ class App(tk.Tk):
         self.log.pack(fill='both', expand=True, padx=8, pady=(4, 8))
         self.log.tag_configure('you', foreground='#0b5cad')
         self.log.tag_configure('note', foreground='#777777')
+        self.log.tag_configure('error', foreground='#b00020')
         self.ans_label = ttk.Label(row, text='Answer:')
         self.ans_label.pack(side='left')
         self.ans_var = tk.StringVar()
@@ -343,12 +385,15 @@ class App(tk.Tk):
         grid = ttk.Frame(self.home)
         grid.pack(fill='x')
         self.step_buttons = []
+        self.step_info = {}
         for i, (num, label, cmd, args, hint) in enumerate(STEPS):
-            b = ttk.Button(grid, text=f'{num}.  {label}', style='Step.TButton', width=28,
+            b = ttk.Button(grid, text=self.step_text(num, label, False), style='Step.TButton', width=32,
                            command=lambda c=cmd, a=args: self.step(c, a))
-            b.grid(row=i, column=0, sticky='w', pady=2)
-            ttk.Label(grid, text=hint, style='Hint.TLabel').grid(row=i, column=1, sticky='w', padx=12)
+            b.grid(row=i, column=0, sticky='w', pady=3)
+            ttk.Label(grid, text=hint, style='Hint.TLabel', wraplength=520, justify='left').grid(row=i, column=1, sticky='w', padx=12)
+            Tip(b, hint)
             self.step_buttons.append(b)
+            self.step_info[num] = (b, label)
         extra = ttk.Frame(self.home)
         extra.pack(fill='x', pady=(10, 4))
         b = ttk.Button(extra, text='Open the tool\'s own menu', command=lambda: self.run_command(None, []))
@@ -363,6 +408,19 @@ class App(tk.Tk):
         ttk.Button(bar, text='About', command=self.open_about).pack(side='left', padx=6)
         ttk.Button(bar, text='Help', command=lambda: self.book.select(self.help_tab)).pack(side='left')
         ttk.Button(bar, text='Refresh', command=self.refresh_status).pack(side='right')
+
+    @staticmethod
+    def step_text(num, label, done):
+        return ('\u2713  ' if done else '     ') + f'{num}.  {label}'
+
+    def apply_marks(self, data):
+        """Tick the steps that look finished, from the tool's status data and the mail status."""
+        states = [str(k).lower() for k in (data.get('by_state') or {})]
+        done = {'1': bool(data.get('you')), '2': 'password saved' in mail_status(),
+                '3': (data.get('brokers_known') or 0) > 0, '4': (data.get('requests') or 0) > 0,
+                '5': any(k.startswith('sent') or 'done' in k for k in states)}
+        for num, (button, label) in self.step_info.items():
+            button.config(text=self.step_text(num, label, done.get(num, False)))
 
     def build_advanced(self):
         left = ttk.Frame(self.adv)
@@ -689,7 +747,7 @@ class App(tk.Tk):
         win.title('Settings')
         win.transient(self)
         win.resizable(False, False)
-        body = ttk.Frame(win, padding=14)
+        body = ttk.Frame(win, padding=16)
         body.pack(fill='both', expand=True)
         data_var = tk.StringVar(value=SETTINGS['paths'].get('data_dir', ''))
         cli_var = tk.StringVar(value=SETTINGS['paths'].get('cli', ''))
@@ -737,9 +795,18 @@ class App(tk.Tk):
         win.grab_set()
 
     # ---- log ---------------------------------------------------------------------------------------------------
+    def copy_output(self):
+        self.clipboard_clear()
+        self.clipboard_append(self.log.get('1.0', 'end').rstrip('\n'))
+        self.state.config(text='Output copied')
+
     def append(self, text, tag=None):
         self.log.config(state='normal')
-        self.log.insert('end', text, tag)
+        if tag is None:
+            for line in text.splitlines(keepends=True):
+                self.log.insert('end', line, 'error' if ERROR_LINE.search(line) else None)
+        else:
+            self.log.insert('end', text, tag)
         self.log.see('end')
         self.log.config(state='disabled')
 
@@ -769,6 +836,7 @@ class App(tk.Tk):
     def show_summary(self, text):
         try:
             data = json.loads(text)
+            self.apply_marks(data)
             lines = []
             for k, v in data.items():
                 lines.append(f'{k.replace("_", " ")}: ' + (json.dumps(v, ensure_ascii=False) if isinstance(v, (dict, list)) else str(v)))
