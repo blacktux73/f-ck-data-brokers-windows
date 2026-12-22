@@ -40,7 +40,20 @@ Not yet reproduced or diagnosed. Where to look:
 - [x] Add a visible **Stop** that always works, and a safety re-enable after the process exits.
 - [x] Add a test that clicks each step and asserts the buttons come back.
 
+## 5. Code-sign the exes and installer
+Problem: the exes and `FuckDataBrokers-Setup.exe` are unsigned, so Windows SmartScreen warns on download and run, and PyInstaller
+one-file exes are also prone to antivirus false positives.
+- [ ] Decide whether it is worth paying for. A signing certificate costs money every year; compare current prices and
+      eligibility for an individual or a small organisation before buying (not researched yet).
+- [ ] Choose a route: a standard (OV) code-signing certificate, an EV certificate, or a cloud signing service.
+      Note: SmartScreen reputation is not instant with every kind of certificate; check what each route promises today.
+- [ ] A self-signed certificate does NOT remove the warning for other people. Only useful for testing on this PC.
+- [ ] Sign all three files after the build: `fuck-data-brokers.exe`, `fuck-data-brokers-gui.exe`, `FuckDataBrokers-Setup.exe`
+      (signtool, with a timestamp so signatures outlive the certificate). Sign the exes before the installer packs them.
+- [ ] Add a signing step to `build_all.ps1` that is skipped when no certificate is configured, and keep the certificate and
+      its password out of git and out of this folder.
+- [ ] Re-check antivirus false positives on the signed build (for example upload to a multi-engine scanner).
+
 ## Other ideas
-- Code-sign the exes and installer so Windows SmartScreen stops warning.
 - A proper installer (Inno Setup) with a real wizard, instead of IExpress.
 - Keep the bundled `fdb_commands.json` in sync when the upstream CLI changes.
