@@ -1,4 +1,5 @@
 import json
+import os
 import sys
 
 from fuck_data_brokers import main
@@ -19,7 +20,7 @@ def dump_commands():
                 'choices': o.get('choices'),
                 'nargs': o.get('nargs'),
                 'action': o.get('action'),
-                'default': o.get('default'),
+                'default': None if os.path.isabs(str(o.get('default'))) else o.get('default'),  # a build-machine path must not ship
                 'metavar': o.get('metavar'),
                 'help': o.get('help', ''),
             })

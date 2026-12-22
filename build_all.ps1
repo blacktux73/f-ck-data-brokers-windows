@@ -1,6 +1,7 @@
 # Rebuilds everything: CLI exe, GUI exe, installer.   powershell -File build_all.ps1
 # Needs: python + pyinstaller (pip install pyinstaller), IExpress (built into Windows).
-param([string]$Upstream = 'E:\f-ck_data\f-ck_data_brokers-main', [switch]$LegacyInstaller)
+param([string]$Upstream, [switch]$LegacyInstaller)
+if (-not $Upstream) { $Upstream = Join-Path (Split-Path $PSScriptRoot) 'f-ck_data_brokers-main' }
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
 $src  = Join-Path $Upstream 'src'

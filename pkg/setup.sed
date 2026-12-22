@@ -13,7 +13,7 @@ RebootMode=N
 InstallPrompt=
 DisplayLicense=
 FinishMessage=
-TargetName=G:\My Drive\Documents\FuckDataBrokers-Installer\pkg\FuckDataBrokers-Setup.exe
+TargetName=FuckDataBrokers-Setup.exe
 FriendlyName=Fuck Data Brokers Setup
 AppLaunched=install.cmd
 PostInstallCmd=<None>
@@ -29,7 +29,7 @@ FILE4="fuck-data-brokers-gui.exe"
 FILE5="LICENSE-upstream.txt"
 FILE6="NOTICE.txt"
 [SourceFiles]
-SourceFiles0=G:\My Drive\Documents\FuckDataBrokers-Installer\pkg\
+SourceFiles0=.\
 [SourceFiles0]
 %FILE0%=
 %FILE1%=

@@ -1,5 +1,5 @@
 # Rebuilds pkg\FuckDataBrokers-Setup.exe with IExpress.
-# IExpress cannot read a .sed whose path contains spaces (such as "G:\My Drive\..."), so this builds in a
+# IExpress cannot read a .sed whose path contains spaces (such as "C:\My Folder\..."), so this builds in a
 # space-free temp folder and copies the result back. Run:  powershell -File build_installer.ps1
 $ErrorActionPreference = 'Stop'
 $pkg = Join-Path $PSScriptRoot 'pkg'
