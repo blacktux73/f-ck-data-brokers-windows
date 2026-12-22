@@ -1,0 +1,15 @@
+Fuck Data Brokers (Windows installer and window)
+================================================
+
+This is an UNOFFICIAL wrapper. It adds a Windows installer and a point-and-click window around
+the command line tool "f-ck_data_brokers". It is not made, endorsed or supported by the original
+developers.
+
+Original project: f-ck_data_brokers by gary23w and contributors
+Source:           https://github.com/gary23w/f-ck_data_brokers
+License:          MIT. The full text, with the copyright notice, is in LICENSE-upstream.txt
+                  next to this file. It applies to the bundled command line tool
+                  (fuck-data-brokers.exe), which contains that project's code.
+
+Please report problems with the tool itself to the original project. Problems with the installer
+or the window are not the original developers' responsibility.

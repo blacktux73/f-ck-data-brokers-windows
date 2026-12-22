@@ -12,6 +12,7 @@ New-Item -ItemType Directory -Force $Dir | Out-Null
 Copy-Item (Join-Path $here 'fuck-data-brokers.exe') $exe -Force
 Copy-Item (Join-Path $here 'fuck-data-brokers-gui.exe') $gui -Force
 Copy-Item (Join-Path $here 'uninstall.ps1') (Join-Path $Dir 'uninstall.ps1') -Force
+foreach ($f in 'LICENSE-upstream.txt', 'NOTICE.txt') { Copy-Item (Join-Path $here $f) (Join-Path $Dir $f) -Force }
 
 # Shortcuts open a console that stays open (cmd /k) so the menu is usable.
 function New-Link($path, $console) {
@@ -42,4 +43,4 @@ foreach ($k in $props.Keys) { Set-ItemProperty $key $k $props[$k] }
 Set-ItemProperty $key NoModify 1 -Type DWord
 Set-ItemProperty $key NoRepair 1 -Type DWord
 Write-Host "Installed to $Dir"
-if (-not $Quiet) { [void][System.Windows.Forms.MessageBox]::Show("Installed to $Dir`nOpen it from the Start Menu.", 'Fuck Data Brokers Setup') }
+if (-not $Quiet) { [void][System.Windows.Forms.MessageBox]::Show("Installed to $Dir`nOpen it from the Start Menu.`n`nBased on f-ck_data_brokers by gary23w (MIT license). Unofficial wrapper.", 'Fuck Data Brokers Setup') }

@@ -6,12 +6,12 @@ Status of today's work: installer, GUI, mail-setup step and `fdb.ini` settings a
 ## 1. Give credit to the original developer
 The CLI is not our work. It is the `f-ck_data_brokers` project by gary23w and contributors
 (https://github.com/gary23w/f-ck_data_brokers), released under the MIT licence.
-- [ ] Add an **About** dialog in the GUI: project name, original author, repository link, licence, and the version of the bundled CLI.
-- [ ] Ship the upstream **LICENSE** file with the installer and install it next to the exes. The MIT licence requires the
+- [x] Add an **About** dialog in the GUI: project name, original author, repository link, licence, and the version of the bundled CLI.
+- [x] Ship the upstream **LICENSE** file with the installer and install it next to the exes. The MIT licence requires the
       copyright and permission notice to travel with copies, so this is an obligation, not only courtesy.
-- [ ] Show "Based on f-ck_data_brokers by gary23w" on the Home tab and in the installer's final message.
-- [ ] Add a README to this project saying plainly that it is an unofficial wrapper, and linking upstream.
-- [ ] Check the upstream author's preferred credit wording (README, `policy.md`) before finalising the text.
+- [x] Show "Based on f-ck_data_brokers by gary23w" on the Home tab and in the installer's final message.
+- [x] Add a README to this project saying plainly that it is an unofficial wrapper, and linking upstream.
+- [x] Check the upstream author's preferred credit wording (README, `policy.md`) before finalising the text. (Checked: upstream has no credit wording; its policy.md only asks to keep LICENSE with copies.)
 
 ## 2. Document more inside the GUI
 - [ ] A **Help** tab or button: what each Home step does, the order to follow, and what "sent", "reply" and "chase" mean.

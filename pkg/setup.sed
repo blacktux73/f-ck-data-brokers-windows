@@ -26,6 +26,8 @@ FILE1="install.cmd"
 FILE2="install.ps1"
 FILE3="uninstall.ps1"
 FILE4="fuck-data-brokers-gui.exe"
+FILE5="LICENSE-upstream.txt"
+FILE6="NOTICE.txt"
 [SourceFiles]
 SourceFiles0=G:\My Drive\Documents\FuckDataBrokers-Installer\pkg\
 [SourceFiles0]
@@ -34,3 +36,5 @@ SourceFiles0=G:\My Drive\Documents\FuckDataBrokers-Installer\pkg\
 %FILE2%=
 %FILE3%=
 %FILE4%=
+%FILE5%=
+%FILE6%=

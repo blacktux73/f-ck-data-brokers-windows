@@ -8,7 +8,7 @@ if ($tmp -match '\s') { throw "Your TEMP folder path has a space ($tmp); set TMP
 
 Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue
 New-Item -ItemType Directory $tmp | Out-Null
-$files = 'fuck-data-brokers.exe', 'fuck-data-brokers-gui.exe', 'install.cmd', 'install.ps1', 'uninstall.ps1', 'setup.sed'
+$files = 'fuck-data-brokers.exe', 'fuck-data-brokers-gui.exe', 'install.cmd', 'install.ps1', 'uninstall.ps1', 'LICENSE-upstream.txt', 'NOTICE.txt', 'setup.sed'
 foreach ($f in $files) { Copy-Item (Join-Path $pkg $f) $tmp }
 
 # Point the directive file at the temp folder.

@@ -16,10 +16,12 @@ import sys
 import threading
 import time
 import tkinter as tk
+import webbrowser
 from pathlib import Path
 from tkinter import messagebox, scrolledtext, ttk
 
 APP = 'Fuck Data Brokers'
+UPSTREAM_URL = 'https://github.com/gary23w/f-ck_data_brokers'
 EXE = 'fuck-data-brokers.exe' if os.name == 'nt' else 'fuck-data-brokers'
 HIDDEN = getattr(subprocess, 'CREATE_NO_WINDOW', 0)
 SECRET = re.compile(r'pass(word|phrase)|secret|token|app.?password', re.I)
@@ -286,6 +288,7 @@ class App(tk.Tk):
 
     def build_home(self):
         ttk.Label(self.home, text='What to do next', style='Head.TLabel').pack(anchor='w')
+        ttk.Label(self.home, text='Unofficial wrapper. Based on f-ck_data_brokers by gary23w.', style='Hint.TLabel').pack(anchor='w')
         ttk.Label(self.home, text='Work down the list. Steps with options open a form; the others run at once. Output and questions appear below.',
                   style='Hint.TLabel').pack(anchor='w', pady=(0, 8))
         grid = ttk.Frame(self.home)
@@ -308,6 +311,7 @@ class App(tk.Tk):
         bar = ttk.Frame(self.home)
         bar.pack(fill='x', pady=(4, 0))
         ttk.Button(bar, text='Settings...', command=self.open_settings).pack(side='left')
+        ttk.Button(bar, text='About', command=self.open_about).pack(side='left', padx=6)
         ttk.Button(bar, text='Refresh', command=self.refresh_status).pack(side='right')
 
     def build_advanced(self):
@@ -551,6 +555,41 @@ class App(tk.Tk):
         self.state.config(text='Ready')
         self.sync_buttons()
         self.refresh_status()
+
+    # ---- about dialog ------------------------------------------------------------------------------------------
+    def open_about(self):
+        try:
+            done = subprocess.run(self.cli + ['--version'], capture_output=True, stdin=subprocess.DEVNULL, timeout=30,
+                                  creationflags=HIDDEN, env=cli_env(), cwd=str(Path.home()))
+            version = done.stdout.decode('utf-8', 'replace').strip() or 'unknown'
+        except Exception:
+            version = 'unknown'
+        win = tk.Toplevel(self)
+        win.title('About ' + APP)
+        win.transient(self)
+        win.resizable(False, False)
+        body = ttk.Frame(win, padding=16)
+        body.pack(fill='both', expand=True)
+        ttk.Label(body, text=APP, style='Head.TLabel').pack(anchor='w')
+        ttk.Label(body, text='An unofficial Windows installer and window for the command line tool below.\n'
+                             'Not made, endorsed or supported by its original developers.', justify='left').pack(anchor='w', pady=(2, 10))
+        for label, value in (('Original project', 'f-ck_data_brokers'), ('Original author', 'gary23w and contributors'),
+                             ('Bundled tool', version), ('License', 'MIT (copyright The fuck_data_brokers contributors)')):
+            line = ttk.Frame(body)
+            line.pack(fill='x', pady=1)
+            ttk.Label(line, text=label + ':', width=16).pack(side='left')
+            ttk.Label(line, text=value).pack(side='left')
+        link = ttk.Label(body, text=UPSTREAM_URL, foreground='#0b5cad', cursor='hand2')
+        link.pack(anchor='w', pady=(8, 0))
+        link.bind('<Button-1>', lambda _e: webbrowser.open(UPSTREAM_URL))
+        here = Path(sys.executable if getattr(sys, 'frozen', False) else __file__).resolve().parent
+        licence = here / 'LICENSE-upstream.txt'
+        row = ttk.Frame(body)
+        row.pack(fill='x', pady=(12, 0))
+        if licence.is_file():
+            ttk.Button(row, text='Open license', command=lambda: os.startfile(str(licence))).pack(side='left')
+        ttk.Button(row, text='Close', command=win.destroy).pack(side='right')
+        win.grab_set()
 
     # ---- settings dialog ---------------------------------------------------------------------------------------
     def open_settings(self):
