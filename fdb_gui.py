@@ -298,8 +298,13 @@ class App(tk.Tk):
         ttk.Label(self.form, text=cmd['name'], style='Head.TLabel').pack(anchor='w')
         ttk.Label(self.form, text=cmd['help'], wraplength=620, style='Hint.TLabel', justify='left').pack(anchor='w', pady=(0, 8))
         for arg in cmd['args']:
+            if cmd['name'] == 'setup' and arg['flag'] == '--remember':
+                continue  # Save always remembers; see form_args
             self.add_field(arg)
-        self.run_btn = ttk.Button(self.form, text='Run', command=self.run_form)
+        if cmd['name'] == 'setup':
+            ttk.Label(self.form, text='Save stores a chosen mail provider\'s password in the Windows Credential Manager (never in a file).',
+                      style='Hint.TLabel', wraplength=620, justify='left').pack(anchor='w', pady=(6, 0))
+        self.run_btn = ttk.Button(self.form, text='Save' if cmd['name'] == 'setup' else 'Run', command=self.run_form)
         self.run_btn.pack(anchor='w', pady=10)
         self.sync_buttons()
 
@@ -360,6 +365,10 @@ class App(tk.Tk):
                 else:
                     argv.append(flag)
                     argv.extend(values)
+        if self.current['name'] == 'setup' and '--mail' in argv:
+            provider = argv[argv.index('--mail') + 1]
+            if provider != 'clear' and '--remember' not in argv:
+                argv.append('--remember')  # Save: keep the password in the Windows Credential Manager
         return argv
 
     def run_form(self):
@@ -403,9 +412,18 @@ class App(tk.Tk):
         except OSError as problem:
             self.note(f'Could not start the tool: {problem}\n')
             return
+        self.last_argv = list(argv)
         self.tail, self.prompting, self.last_output = '', False, time.time()
         self.state.config(text='Running...')
         self.sync_buttons()
+        self.unlock_answer()
+
+    def unlock_answer(self):
+        """The answer box is usable the whole time a command runs, so a prompt that is not recognised cannot lock you out."""
+        self.secret = False
+        self.ans.config(state='normal', show='')
+        self.ans_btn.config(state='normal')
+        self.ans.focus_set()
 
     def sync_buttons(self):
         busy = self.runner.running
@@ -431,6 +449,9 @@ class App(tk.Tk):
             self.tail = (self.tail + text)[-300:]
             self.prompting = False
             self.last_output = time.time()
+            if self.runner.running and not self.tail.endswith('\n') and SECRET.search(self.tail.rsplit('\n', 1)[-1]):
+                self.secret = True
+                self.ans.config(show='*')  # mask at once, before the prompt is even recognised
         if self.runner.running and not got and not self.prompting and self.tail and not self.tail.endswith('\n') \
                 and time.time() - self.last_output > 0.45:
             self.prompting = True
@@ -448,7 +469,7 @@ class App(tk.Tk):
         self.secret = secret
 
     def answer(self):
-        if not self.prompting or not self.runner.running:
+        if not self.runner.running:
             return
         text = self.ans_var.get()
         self.runner.send(text)
@@ -456,7 +477,9 @@ class App(tk.Tk):
         self.ans_var.set('')
         self.tail, self.prompting = '', False
         self.last_output = time.time()
-        self.lock_answer()
+        self.secret = False
+        self.ans.config(show='')
+        self.ans_label.config(text='Answer:')
         self.state.config(text='Running...')
 
     def lock_answer(self):
@@ -469,6 +492,9 @@ class App(tk.Tk):
         if code is None and self.runner.proc:
             code = self.runner.proc.wait()
         self.note(f'\n[finished, exit code {code}]\n')
+        argv = getattr(self, 'last_argv', [])
+        if argv[:1] == ['setup'] and '--mail' in argv:
+            self.note(mail_status() + '\n')
         self.prompting = False
         self.tail = ''
         self.lock_answer()
