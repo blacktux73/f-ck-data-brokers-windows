@@ -40,6 +40,44 @@ STEPS = [
     ('6', 'Read replies', 'inbox', [], 'Look through your mailbox for broker replies. It only looks.'),
     ('7', 'Reminders and complaints', 'chase', [], 'Who has not answered, and where to complain.'),
 ]
+# Plain-language notes shown under a command's name in "All commands".
+PLAIN = {
+    'brokers': 'Downloads the public list of data brokers. Run this before writing letters.',
+    'letters': 'Writes up to 20 draft letters at a time from your broker list. Nothing is sent. Look them over, then use Send.',
+    'send': 'Sends the waiting drafts from your own mailbox. It asks first if that setting is on.',
+    'inbox': 'Looks through your mailbox (spam folder too) for replies from brokers. It only reads; it changes nothing.',
+    'chase': 'Shows which brokers have not answered, and where to complain about them.',
+    'status': 'Shows where things stand: how many brokers, how many requests, and which are overdue.',
+    'setup': 'Saves your name, email and place for the letters, or sets up your mailbox.',
+}
+HELP = [
+    ('h', 'Order to follow'),
+    ('p', '1. Your details: your name and email, so the letters can be written.\n'
+          '2. Set up mail: your mail server and an app password. The password is kept in the Windows Credential Manager.\n'
+          '3. Get the broker list: downloads the public list of data brokers.\n'
+          '4. Write deletion letters: makes up to 20 drafts at a time. Nothing is sent yet.\n'
+          '5. Send the drafts: sends them from your own mailbox.\n'
+          '6. Read replies: looks in your mailbox for broker replies. It only looks.\n'
+          '7. Reminders and complaints: who has not answered, and where to complain.'),
+    ('h', 'First time'),
+    ('p', 'Do steps 1 to 5 in order. Then repeat 4 and 5 until the list is done, and use 6 and 7 every week or two. '
+          'You can stop any time; your progress is saved.'),
+    ('h', 'Words you will see'),
+    ('p', 'Draft: a letter that is written but not sent.\n'
+          'Sent, waiting: sent, and the broker has not replied yet.\n'
+          'Reply: the broker answered. Step 6 reads these for you.\n'
+          'Chase: a reminder to a broker that is late, or a complaint to a regulator.\n'
+          'A sent letter is not a deletion. "Done" means the broker said so.'),
+    ('h', 'Where your data lives'),
+    ('p', 'Your name, requests and settings are stored on this computer only, in the data folder (button below). '
+          'Settings can move it. Mail passwords are not in that folder: they are in the Windows Credential Manager.'),
+    ('h', 'Gmail (and other mail)'),
+    ('p', 'Gmail will not accept your normal password here. Turn on 2-Step Verification in your Google account, then create an '
+          '"app password" at myaccount.google.com/apppasswords. Google shows it as 4 groups of 4 letters.\n'
+          'In step 2 the tool asks for the mail server (Gmail is filled in for you), then your username, then the app password. '
+          'Paste the app password into the Answer box under the status line when it asks. Never type it into a form field.\n'
+          'Yahoo, iCloud and Outlook also need an app password. Press Enter to accept the suggested settings.'),
+]
 # Steps that run straight away even though the command also has options (the options are in "All commands").
 DIRECT = {'setup'}
 
@@ -265,8 +303,11 @@ class App(tk.Tk):
         self.adv = ttk.Frame(book, padding=8)
         book.add(self.home, text='  Home  ')
         book.add(self.adv, text='  All commands  ')
+        self.help_tab = ttk.Frame(book, padding=12)
+        book.add(self.help_tab, text='  Help  ')
         self.build_home()
         self.build_advanced()
+        self.build_help()
 
         bottom = ttk.Frame(panes)
         panes.add(bottom, weight=2)
@@ -320,6 +361,7 @@ class App(tk.Tk):
         bar.pack(fill='x', pady=(4, 0))
         ttk.Button(bar, text='Settings...', command=self.open_settings).pack(side='left')
         ttk.Button(bar, text='About', command=self.open_about).pack(side='left', padx=6)
+        ttk.Button(bar, text='Help', command=lambda: self.book.select(self.help_tab)).pack(side='left')
         ttk.Button(bar, text='Refresh', command=self.refresh_status).pack(side='right')
 
     def build_advanced(self):
@@ -337,6 +379,27 @@ class App(tk.Tk):
         self.form.pack(side='left', fill='both', expand=True)
         ttk.Label(self.form, text='Pick a command on the left.', style='Hint.TLabel').pack(anchor='w')
 
+    def build_help(self):
+        box = scrolledtext.ScrolledText(self.help_tab, wrap='word', font=('Segoe UI', 10), padx=8, pady=6, height=10)
+        box.pack(fill='both', expand=True)
+        box.tag_configure('h', font=('Segoe UI', 12, 'bold'), spacing1=10, spacing3=2)
+        box.tag_configure('p', spacing3=4)
+        for tag, text in HELP:
+            box.insert('end', text + '\n', tag)
+        box.config(state='disabled')
+        bar = ttk.Frame(self.help_tab)
+        bar.pack(fill='x', pady=(8, 0))
+        ttk.Button(bar, text='Open data folder', command=self.open_data_folder).pack(side='left')
+        ttk.Label(bar, text=str(data_folder()), style='Hint.TLabel').pack(side='left', padx=8)
+
+    def open_data_folder(self):
+        folder = data_folder()
+        try:
+            folder.mkdir(parents=True, exist_ok=True)
+            os.startfile(str(folder))
+        except OSError as problem:
+            messagebox.showwarning(APP, 'Could not open ' + str(folder) + '\n\n' + str(problem))
+
     # ---- advanced forms ----------------------------------------------------------------------------------------
     def select_command(self):
         sel = self.cmd_list.curselection()
@@ -348,7 +411,7 @@ class App(tk.Tk):
             w.destroy()
         self.fields = {}
         ttk.Label(self.form, text=cmd['name'], style='Head.TLabel').pack(anchor='w')
-        ttk.Label(self.form, text=cmd['help'], wraplength=620, style='Hint.TLabel', justify='left').pack(anchor='w', pady=(0, 8))
+        ttk.Label(self.form, text=PLAIN.get(cmd['name'], cmd['help']), wraplength=620, style='Hint.TLabel', justify='left').pack(anchor='w', pady=(0, 8))
         for arg in cmd['args']:
             if cmd['name'] == 'setup' and arg['flag'] == '--remember':
                 continue  # Save always remembers; see form_args

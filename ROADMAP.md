@@ -14,12 +14,12 @@ The CLI is not our work. It is the `f-ck_data_brokers` project by gary23w and co
 - [x] Check the upstream author's preferred credit wording (README, `policy.md`) before finalising the text. (Checked: upstream has no credit wording; its policy.md only asks to keep LICENSE with copies.)
 
 ## 2. Document more inside the GUI
-- [ ] A **Help** tab or button: what each Home step does, the order to follow, and what "sent", "reply" and "chase" mean.
-- [ ] Plain-language text under each command in "All commands" (today it shows the CLI's one-line help only).
-- [ ] Explain where your data lives (`~\.fuck_data_brokers`), where the password is stored (Windows password manager) and what Settings changes.
-- [ ] A short "first run" walkthrough: details, then mail, then list, then letters, then send.
+- [x] A **Help** tab or button: what each Home step does, the order to follow, and what "sent", "reply" and "chase" mean.
+- [x] Plain-language text under each command in "All commands" (today it shows the CLI's one-line help only).
+- [x] Explain where your data lives (`~\.fuck_data_brokers`), where the password is stored (Windows password manager) and what Settings changes.
+- [x] A short "first run" walkthrough: details, then mail, then list, then letters, then send.
 - [ ] Tooltips on form fields, and a link to open the data folder.
-- [ ] Explain Gmail specifics: app password needed, 2-step verification must be on.
+- [x] Explain Gmail specifics: app password needed, 2-step verification must be on.
 
 ## 3. Polish the GUI
 - [ ] Consistent spacing, a real colour scheme, and a proper app icon (also for the exe and shortcuts).
