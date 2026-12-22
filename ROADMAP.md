@@ -69,5 +69,5 @@ acceptable. If the wrapper is ever published as open source, use SignPath instea
 - [ ] Re-check antivirus false positives on the signed build (for example upload to a multi-engine scanner).
 
 ## Other ideas
-- A proper installer (Inno Setup) with a real wizard, instead of IExpress.
+- [x] A proper installer (Inno Setup) with a real wizard, instead of IExpress. Done: `installer.iss`; `build_all.ps1 -LegacyInstaller` still builds the old IExpress one.
 - Keep the bundled `fdb_commands.json` in sync when the upstream CLI changes.

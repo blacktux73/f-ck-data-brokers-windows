@@ -1,6 +1,6 @@
 # Rebuilds everything: CLI exe, GUI exe, installer.   powershell -File build_all.ps1
 # Needs: python + pyinstaller (pip install pyinstaller), IExpress (built into Windows).
-param([string]$Upstream = 'E:\f-ck_data\f-ck_data_brokers-main')
+param([string]$Upstream = 'E:\f-ck_data\f-ck_data_brokers-main', [switch]$LegacyInstaller)
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
 $src  = Join-Path $Upstream 'src'
@@ -34,7 +34,15 @@ Run 'GUI exe' {
         --distpath dist --workpath build\gui --specpath build fdb_gui.py
 }
 
-# 4. Stage into pkg and build installer
+# 4. Installer. Inno Setup wizard by default; -LegacyInstaller builds the old IExpress one instead.
 Copy-Item dist\fuck-data-brokers.exe, dist\fuck-data-brokers-gui.exe pkg -Force
-Run 'Installer' { powershell -NoProfile -File (Join-Path $root 'build_installer.ps1') }
+$iscc = @("$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe", "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe", "$env:ProgramFiles\Inno Setup 6\ISCC.exe") |
+    Where-Object { Test-Path $_ } | Select-Object -First 1
+if ($LegacyInstaller -or -not $iscc) {
+    if (-not $LegacyInstaller) { Write-Warning 'Inno Setup not found (winget install JRSoftware.InnoSetup); building the old IExpress installer.' }
+    Run 'Installer (IExpress)' { powershell -NoProfile -File (Join-Path $root 'build_installer.ps1') }
+} else {
+    $version = ((& dist\fuck-data-brokers.exe --version) -replace '^\S+\s+', '').Trim()
+    Run 'Installer (Inno Setup)' { & $iscc "/DAppVersion=$version" installer.iss }
+}
 Write-Host 'Done: pkg\FuckDataBrokers-Setup.exe' -ForegroundColor Green

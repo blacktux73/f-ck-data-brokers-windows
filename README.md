@@ -11,16 +11,17 @@ See `pkg/NOTICE.txt` for the full credit.
 
 ## Build
 
-Needs Python, PyInstaller (`pip install pyinstaller`) and the upstream source folder.
+Needs Python, PyInstaller (`pip install pyinstaller`), Inno Setup 6 (`winget install JRSoftware.InnoSetup`) and the upstream source folder.
 
     powershell -File build_all.ps1 [-Upstream <path to f-ck_data_brokers>]
 
-Output: `pkg\FuckDataBrokers-Setup.exe` (IExpress installer holding both exes and the license files).
+Output: `pkg\FuckDataBrokers-Setup.exe`, an Inno Setup wizard (`installer.iss`) holding both exes and the license files.
+`-LegacyInstaller` builds the old IExpress installer instead (also used if Inno Setup is not installed).
 
 ## Layout
 
 - `fdb_gui.py`: the window. It only runs the command line tool and shows its output.
 - `entry.py`: entry point for the command line exe.
-- `build_all.ps1`, `build_installer.ps1`: build scripts.
+- `build_all.ps1`: builds everything. `installer.iss`: the Inno Setup wizard. `build_installer.ps1` and the scripts in `pkg/`: the old IExpress installer.
 - `pkg/`: installer scripts and license files.
 - `ROADMAP.md`: what is planned.
