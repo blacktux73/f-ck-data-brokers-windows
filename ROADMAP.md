@@ -43,15 +43,29 @@ Not yet reproduced or diagnosed. Where to look:
 ## 5. Code-sign the exes and installer
 Problem: the exes and `FuckDataBrokers-Setup.exe` are unsigned, so Windows SmartScreen warns on download and run, and PyInstaller
 one-file exes are also prone to antivirus false positives.
-- [ ] Decide whether it is worth paying for. A signing certificate costs money every year; compare current prices and
-      eligibility for an individual or a small organisation before buying (not researched yet).
-- [ ] Choose a route: a standard (OV) code-signing certificate, an EV certificate, or a cloud signing service.
-      Note: SmartScreen reputation is not instant with every kind of certificate; check what each route promises today.
-- [ ] A self-signed certificate does NOT remove the warning for other people. Only useful for testing on this PC.
+
+Research (2026-12-21, from vendor and third-party pages; confirm prices on each vendor's own site before buying):
+| Option | Cost | Notes |
+|---|---|---|
+| Azure Artifact Signing (Microsoft) | Basic $9.99/month (about $120/yr), 5,000 signatures; billing starts when the account is created | Individuals in the US and Canada can use it. Needs a paid pay-as-you-go Azure subscription; legal name and address must match your government ID; validation takes a few business days. No EV. |
+| OV certificate (SSL.com, Sectigo, DigiCert) | From about $129/yr; some vendors much higher (DigiCert about $696 in one listing); a hardware token or cloud signing can be extra (about $379 for a token in one source) | Works for anyone who passes validation; more cost and hassle than Azure. |
+| EV certificate | About $349 to $669/yr | Not worth it here: sources say EV no longer gives instant SmartScreen trust (older guides claiming otherwise are out of date). |
+| SignPath Foundation | Free | Only for public, OSI-licensed open-source projects with multi-factor authentication, and the project must publish a signing policy with their credit line. The wrapper is not published and has no licence yet. Check their terms first. |
+| Self-signed | Free | Does not remove the warning for other people. Testing only. |
+
+Notes: signing does not clear SmartScreen on day one; OV and EV files build reputation the same way, over time. With individual
+validation the publisher name on the exe is Keith's legal name; showing Honor Bound Vet Inc. would need organisation validation
+(not researched).
+
+Recommendation: wait until the installer is handed to other people. Then use Azure Artifact Signing if a legal-name publisher is
+acceptable. If the wrapper is ever published as open source, use SignPath instead (free).
+
+- [x] Research options and prices (above).
+- [ ] Decide whether and when to sign, and which publisher name to show (legal name or Honor Bound Vet Inc.).
 - [ ] Sign all three files after the build: `fuck-data-brokers.exe`, `fuck-data-brokers-gui.exe`, `FuckDataBrokers-Setup.exe`
       (signtool, with a timestamp so signatures outlive the certificate). Sign the exes before the installer packs them.
 - [ ] Add a signing step to `build_all.ps1` that is skipped when no certificate is configured, and keep the certificate and
-      its password out of git and out of this folder.
+      its credentials out of git and out of this folder.
 - [ ] Re-check antivirus false positives on the signed build (for example upload to a multi-engine scanner).
 
 ## Other ideas
