@@ -1,4 +1,4 @@
-# Fuck Data Brokers: Windows installer and GUI
+# F*ck Data Brokers: Windows installer and GUI
 
 An **unofficial** Windows installer and point-and-click window for
 [f-ck_data_brokers](https://github.com/gary23w/f-ck_data_brokers) by gary23w and contributors,
