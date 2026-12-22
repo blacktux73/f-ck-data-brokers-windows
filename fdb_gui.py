@@ -161,8 +161,10 @@ class App(tk.Tk):
     def __init__(self):
         super().__init__()
         self.title(APP)
-        self.geometry('980x720')
-        self.minsize(760, 560)
+        width = min(980, self.winfo_screenwidth() - 80)
+        height = min(720, self.winfo_screenheight() - 140)  # leave room for the taskbar and title bar
+        self.geometry(f'{width}x{height}+20+20')
+        self.minsize(min(760, width), min(520, height))
         cli = find_cli()
         if not cli:
             messagebox.showerror(APP, f'Cannot find {EXE}.\nKeep it in the same folder as this program, or reinstall.')
@@ -229,12 +231,13 @@ class App(tk.Tk):
         self.stop_btn = ttk.Button(head, text='Stop', command=self.runner.stop, state='disabled')
         self.stop_btn.pack(side='right')
         ttk.Button(head, text='Clear', command=self.clear).pack(side='right', padx=4)
+        # The answer row sits above the log so it can never fall off the bottom of a small screen.
+        row = ttk.Frame(bottom)
+        row.pack(fill='x', padx=8, pady=(4, 0))
         self.log = scrolledtext.ScrolledText(bottom, height=12, wrap='word', font=('Consolas', 10), state='disabled')
-        self.log.pack(fill='both', expand=True, padx=8, pady=4)
+        self.log.pack(fill='both', expand=True, padx=8, pady=(4, 8))
         self.log.tag_configure('you', foreground='#0b5cad')
         self.log.tag_configure('note', foreground='#777777')
-        row = ttk.Frame(bottom)
-        row.pack(fill='x', padx=8, pady=(0, 8))
         self.ans_label = ttk.Label(row, text='Answer:')
         self.ans_label.pack(side='left')
         self.ans_var = tk.StringVar()
@@ -365,6 +368,8 @@ class App(tk.Tk):
                 else:
                     argv.append(flag)
                     argv.extend(values)
+        if self.current['name'] == 'setup' and '--mail' in argv and '--simplelogin' in argv:
+            raise ValueError('Set up the mail provider and SimpleLogin separately: clear one of the two fields.')
         if self.current['name'] == 'setup' and '--mail' in argv:
             provider = argv[argv.index('--mail') + 1]
             if provider != 'clear' and '--remember' not in argv:
