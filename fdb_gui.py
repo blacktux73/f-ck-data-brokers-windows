@@ -47,7 +47,42 @@ def settings_path():
     return Path(base) / 'FuckDataBrokers' / 'fdb.ini'
 
 
-DEFAULTS = {'paths': {'data_dir': '', 'cli': ''}, 'behavior': {'confirm_send': 'yes'}}
+DEFAULTS = {'paths': {'data_dir': '', 'cli': ''}, 'behavior': {'confirm_send': 'yes', 'ask_mail_security': 'no'}}
+# "SMTP security (starttls or ssl) [starttls]:" - the tool's default is right for normal providers.
+SECURITY_PROMPT = re.compile(r'security \(starttls or ssl\) \[(starttls|ssl)\]:?\s*$', re.I)
+
+
+def add_edit_menu(widget):
+    """Right-click menu plus reliable Ctrl+V / Shift+Insert paste for an Entry (also when its text is masked)."""
+    def paste(_event=None):
+        if str(widget.cget('state')) != 'normal':
+            return 'break'
+        try:
+            text = widget.clipboard_get().replace('\r', '').replace('\n', '')
+        except tk.TclError:
+            return 'break'
+        try:
+            widget.delete('sel.first', 'sel.last')
+        except tk.TclError:
+            pass
+        widget.insert('insert', text)
+        return 'break'
+
+    def popup(event):
+        widget.focus_set()
+        menu = tk.Menu(widget, tearoff=0)
+        editable = str(widget.cget('state')) == 'normal'
+        masked = bool(widget.cget('show'))
+        menu.add_command(label='Cut', command=lambda: widget.event_generate('<<Cut>>'), state='normal' if editable and not masked else 'disabled')
+        menu.add_command(label='Copy', command=lambda: widget.event_generate('<<Copy>>'), state='normal' if not masked else 'disabled')
+        menu.add_command(label='Paste', command=paste, state='normal' if editable else 'disabled')
+        menu.add_separator()
+        menu.add_command(label='Select all', command=lambda: widget.selection_range(0, 'end'))
+        menu.tk_popup(event.x_root, event.y_root)
+    widget.bind('<Control-v>', paste)
+    widget.bind('<Control-V>', paste)
+    widget.bind('<Shift-Insert>', paste)
+    widget.bind('<Button-3>', popup)
 
 
 def load_settings():
@@ -67,7 +102,8 @@ def save_settings(config):
         handle.write('; Fuck Data Brokers settings. No passwords belong here.\n'
                      '; data_dir: folder for your records (blank = the default, ~/.fuck_data_brokers). Full path, no "..".\n'
                      '; cli: full path to fuck-data-brokers.exe (blank = find it automatically).\n'
-                     '; confirm_send: ask before sending drafts (yes/no).\n')
+                     '; confirm_send: ask before sending drafts (yes/no).\n'
+                     '; ask_mail_security: ask starttls-or-ssl during mail setup instead of using the standard (yes/no).\n')
         config.write(handle)
 
 
@@ -243,6 +279,7 @@ class App(tk.Tk):
         self.ans_var = tk.StringVar()
         self.ans = ttk.Entry(row, textvariable=self.ans_var, state='disabled')
         self.ans.pack(side='left', fill='x', expand=True, padx=6)
+        add_edit_menu(self.ans)
         self.ans.bind('<Return>', lambda _e: self.answer())
         self.ans_btn = ttk.Button(row, text='Send answer', command=self.answer, state='disabled')
         self.ans_btn.pack(side='left')
@@ -332,6 +369,7 @@ class App(tk.Tk):
                 w = ttk.Combobox(row, textvariable=var, values=[''] + list(arg['choices']), state='readonly', width=20)
             else:
                 w = ttk.Entry(row, textvariable=var, width=34 if count == 1 else 16)
+                add_edit_menu(w)
             w.pack(side='left', padx=(0, 4))
             vars_.append(var)
         hint = arg['help'] or (f"{arg['metavar']}" if arg['metavar'] else '')
@@ -465,6 +503,13 @@ class App(tk.Tk):
         self.after(80, self.poll)
 
     def ask(self, prompt):
+        standard = SECURITY_PROMPT.search(prompt)
+        if standard and not SETTINGS['behavior'].getboolean('ask_mail_security', False):
+            # Most people do not know starttls from ssl; the tool's default follows the port and is right for normal providers.
+            self.runner.send('')
+            self.append(standard.group(1) + ' (standard)\n', 'you')
+            self.tail, self.prompting, self.last_output = '', False, time.time()
+            return
         secret = bool(SECRET.search(prompt))
         self.ans.config(state='normal', show='*' if secret else '')
         self.ans_btn.config(state='normal')
@@ -522,11 +567,16 @@ class App(tk.Tk):
                 ('Data folder', data_var, 'Where your records live. Blank = default (' + str(Path.home() / '.fuck_data_brokers') + ').'),
                 ('Tool (exe)', cli_var, 'Blank = find fuck-data-brokers.exe automatically.')]):
             ttk.Label(body, text=label).grid(row=2 * r, column=0, sticky='w', pady=(6, 0))
-            ttk.Entry(body, textvariable=var, width=60).grid(row=2 * r, column=1, padx=6, pady=(6, 0))
+            entry = ttk.Entry(body, textvariable=var, width=60)
+            entry.grid(row=2 * r, column=1, padx=6, pady=(6, 0))
+            add_edit_menu(entry)
             ttk.Label(body, text=hint, style='Hint.TLabel').grid(row=2 * r + 1, column=1, sticky='w', padx=6)
-        ttk.Checkbutton(body, text='Ask before sending drafts', variable=send_var).grid(row=4, column=1, sticky='w', pady=8, padx=6)
+        ttk.Checkbutton(body, text='Ask before sending drafts', variable=send_var).grid(row=4, column=1, sticky='w', pady=(8, 0), padx=6)
+        sec_var = tk.BooleanVar(value=SETTINGS['behavior'].getboolean('ask_mail_security', False))
+        ttk.Checkbutton(body, text='Ask me about mail security (starttls / ssl) - advanced', variable=sec_var).grid(
+            row=5, column=1, sticky='w', pady=(0, 8), padx=6)
         ttk.Label(body, text='Saved to ' + str(settings_path()) + '\nNo passwords here: mail passwords stay in the Windows password manager.',
-                  style='Hint.TLabel', justify='left').grid(row=5, column=0, columnspan=2, sticky='w', pady=(4, 8))
+                  style='Hint.TLabel', justify='left').grid(row=6, column=0, columnspan=2, sticky='w', pady=(4, 8))
 
         def save():
             data_dir, cli = data_var.get().strip(), cli_var.get().strip()
@@ -538,6 +588,7 @@ class App(tk.Tk):
                 return
             SETTINGS['paths']['data_dir'], SETTINGS['paths']['cli'] = data_dir, cli
             SETTINGS['behavior']['confirm_send'] = 'yes' if send_var.get() else 'no'
+            SETTINGS['behavior']['ask_mail_security'] = 'yes' if sec_var.get() else 'no'
             try:
                 save_settings(SETTINGS)
             except OSError as problem:
@@ -549,7 +600,7 @@ class App(tk.Tk):
             self.note('Settings saved. ' + ('Data folder: ' + data_dir if data_dir else 'Using the default data folder.') + chr(10))
             self.refresh_status()
         row = ttk.Frame(body)
-        row.grid(row=6, column=0, columnspan=2, sticky='e')
+        row.grid(row=7, column=0, columnspan=2, sticky='e')
         ttk.Button(row, text='Cancel', command=win.destroy).pack(side='right', padx=4)
         ttk.Button(row, text='Save', command=save).pack(side='right')
         win.grab_set()
